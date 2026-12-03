@@ -179,7 +179,7 @@ visible to the customer; a `note` is internal to the workspace only.
 |---|---|---|
 | `tickets comments list` | `<ticket-number>` | `--page`, `--page-size` |
 | `tickets comments show` | `<ticket-number> <comment-id>` | — |
-| `tickets comments create` | `<ticket-number>` | `--content*` (HTML), `--comment-type` (`reply` or `note`, default `reply`), `--author-email` (used with an API key; a signed-in session always writes as you), `--send-email` (email the reply to the ticket's followers; no effect on a note), `--cc` (address to copy on the reply, repeat for more than one; needs `--send-email` on a reply and replaces the ticket's Cc list), `--attach` (path to a file, repeat for more than one) |
+| `tickets comments create` | `<ticket-number>` | `--content*` (HTML), `--comment-type` (`reply` or `note`, default `reply`), `--author-email` (used with an API key; a signed-in session always writes as you), `--send-email` (email the reply to the ticket's followers; no effect on a note), `--cc` (address to copy on the reply, repeat for more than one; needs `--send-email` on a reply and replaces the ticket's Cc list; without it a sent reply copies the ticket's Cc list), `--no-cc` (copy nobody and clear the ticket's Cc list; needs `--send-email` on a reply), `--attach` (path to a file, repeat for more than one) |
 
 A reply created here is not emailed unless you pass `--send-email`.
 

@@ -83,3 +83,35 @@ func TestTicketCommentsCreateOmitsSendEmailAndCCByDefault(t *testing.T) {
 		t.Errorf("body = %v, want no cc", req.body)
 	}
 }
+
+func TestTicketCommentsCreateSendsAnEmptyCCWithNoCC(t *testing.T) {
+	req := startTestAPI(t, `{"id":"1"}`)
+	setFlags(t, ticketCommentsCreateCmd, map[string][]string{
+		"content": {"<p>hi</p>"}, "send-email": {"true"}, "no-cc": {"true"},
+	})
+
+	if err := ticketCommentsCreateCmd.RunE(ticketCommentsCreateCmd, []string{"1042"}); err != nil {
+		t.Fatalf("tickets comments create returned %v", err)
+	}
+
+	cc, ok := req.body["cc"]
+	if !ok || !reflect.DeepEqual(cc, []interface{}{}) {
+		t.Errorf("body = %v, want cc: []", req.body)
+	}
+}
+
+func TestTicketCommentsCreateRefusesCCWithNoCC(t *testing.T) {
+	req := startTestAPI(t, `{"id":"1"}`)
+	setFlags(t, ticketCommentsCreateCmd, map[string][]string{
+		"content": {"<p>hi</p>"}, "send-email": {"true"},
+		"cc": {"partner@example.com"}, "no-cc": {"true"},
+	})
+
+	// Cobra runs this check before RunE; calling it here proves the two flags stay exclusive.
+	if err := ticketCommentsCreateCmd.ValidateFlagGroups(); err == nil {
+		t.Fatal("tickets comments create accepted --cc with --no-cc")
+	}
+	if req.path != "" {
+		t.Errorf("a request reached the API: %q", req.path)
+	}
+}
