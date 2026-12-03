@@ -347,7 +347,7 @@ neetodesk tickets create \
 
 neetodesk tickets comments create 137 \
   --content "<p>Here is the replacement part.</p>" \
-  --attach ~/Desktop/part-diagram.pdf
+  --attach ~/Desktop/part-diagram.pdf --send-email
 ```
 
 ### Upload a file now and attach it later
