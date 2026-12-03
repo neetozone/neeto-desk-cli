@@ -83,3 +83,19 @@ func TestTicketCommentsCreateOmitsSendEmailAndCCByDefault(t *testing.T) {
 		t.Errorf("body = %v, want no cc", req.body)
 	}
 }
+
+func TestTicketCommentsCreateSendsAnEmptyCCWithNoCC(t *testing.T) {
+	req := startTestAPI(t, `{"id":"1"}`)
+	setFlags(t, ticketCommentsCreateCmd, map[string][]string{
+		"content": {"<p>hi</p>"}, "send-email": {"true"}, "no-cc": {"true"},
+	})
+
+	if err := ticketCommentsCreateCmd.RunE(ticketCommentsCreateCmd, []string{"1042"}); err != nil {
+		t.Fatalf("tickets comments create returned %v", err)
+	}
+
+	cc, ok := req.body["cc"]
+	if !ok || !reflect.DeepEqual(cc, []interface{}{}) {
+		t.Errorf("body = %v, want cc: []", req.body)
+	}
+}
