@@ -179,7 +179,9 @@ visible to the customer; a `note` is internal to the workspace only.
 |---|---|---|
 | `tickets comments list` | `<ticket-number>` | `--page`, `--page-size` |
 | `tickets comments show` | `<ticket-number> <comment-id>` | — |
-| `tickets comments create` | `<ticket-number>` | `--content*` (HTML), `--comment-type` (`reply` or `note`, default `reply`), `--author-email` (used with an API key; a signed-in session always writes as you), `--attach` (path to a file, repeat for more than one) |
+| `tickets comments create` | `<ticket-number>` | `--content*` (HTML), `--comment-type` (`reply` or `note`, default `reply`), `--author-email` (used with an API key; a signed-in session always writes as you), `--send-email` (email the reply to the ticket's followers; no effect on a note), `--cc` (address to copy on the reply, repeat for more than one; needs `--send-email` on a reply and replaces the ticket's Cc list), `--attach` (path to a file, repeat for more than one) |
+
+A reply created here is not emailed unless you pass `--send-email`.
 
 ### Attachments
 
@@ -332,7 +334,7 @@ neetodesk tickets create \
 
 neetodesk tickets comments create 137 \
   --content "<p>Thanks for reporting this — looking into it now.</p>" \
-  --comment-type reply
+  --comment-type reply --send-email
 ```
 
 ### Attach a screenshot to a ticket and to a reply
@@ -345,7 +347,7 @@ neetodesk tickets create \
 
 neetodesk tickets comments create 137 \
   --content "<p>Here is the replacement part.</p>" \
-  --attach ~/Desktop/part-diagram.pdf
+  --attach ~/Desktop/part-diagram.pdf --send-email
 ```
 
 ### Upload a file now and attach it later
