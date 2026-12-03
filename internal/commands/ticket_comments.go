@@ -92,6 +92,14 @@ var ticketCommentsCreateCmd = &cobra.Command{
 			body["author_email"] = v
 		}
 
+		if v, _ := cmd.Flags().GetBool("send-email"); v {
+			body["send_email"] = v
+		}
+
+		if cc, _ := cmd.Flags().GetStringArray("cc"); len(cc) > 0 {
+			body["cc"] = cc
+		}
+
 		attachments, err := attachmentSignedIDs(cmd, c)
 		if err != nil {
 			return err
@@ -117,6 +125,8 @@ func init() {
 	ticketCommentsCreateCmd.Flags().String("content", "", "Comment content (HTML)")
 	ticketCommentsCreateCmd.Flags().String("comment-type", "reply", "Comment type: reply or note")
 	ticketCommentsCreateCmd.Flags().String("author-email", "", "Author email (used with an API key; a signed-in session always writes as you)")
+	ticketCommentsCreateCmd.Flags().Bool("send-email", false, "Email the reply to the ticket's followers, the same as a reply sent from NeetoDesk. Has no effect on a note")
+	ticketCommentsCreateCmd.Flags().StringArray("cc", nil, "Email address to copy on the reply (repeat the flag for more than one). Requires --send-email on a reply; replaces the ticket's Cc list")
 	addAttachFlag(ticketCommentsCreateCmd)
 	_ = ticketCommentsCreateCmd.MarkFlagRequired("content")
 
