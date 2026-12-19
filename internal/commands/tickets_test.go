@@ -196,6 +196,9 @@ func setFlags(t *testing.T, cmd *cobra.Command, flags map[string][]string) {
 	t.Cleanup(func() {
 		for name := range flags {
 			flag := cmd.Flags().Lookup(name)
+			if flag == nil {
+				continue
+			}
 			if slice, ok := flag.Value.(pflag.SliceValue); ok {
 				_ = slice.Replace([]string{})
 			} else {
@@ -274,6 +277,62 @@ func TestTicketsCreateSendsTagsGroupAndFields(t *testing.T) {
 	gotBody, _ := json.Marshal(req.body, json.Deterministic(true))
 	if string(gotBody) != wantBody {
 		t.Errorf("body = %s, want %s", gotBody, wantBody)
+	}
+}
+
+func TestTicketsCreateSendsOnlyExplicitEmailOptions(t *testing.T) {
+	cases := []struct {
+		name     string
+		flags    map[string][]string
+		wantBody string
+	}{
+		{
+			name: "agent email from a chosen mailbox",
+			flags: map[string][]string{
+				"mailbox": {"support@acme.com"}, "as-agent": {"true"},
+				"author-email": {"author@acme.com"}, "assignee-email": {"assignee@acme.com"},
+			},
+			wantBody: `{"as_agent":true,"assignee_email":"assignee@acme.com","author_email":"author@acme.com",` +
+				`"description":"d","email":"customer@example.com","mailbox":"support@acme.com","subject":"s"}`,
+		},
+		{
+			name:     "email options omitted",
+			wantBody: `{"description":"d","email":"customer@example.com","subject":"s"}`,
+		},
+		{
+			name:     "explicit false",
+			flags:    map[string][]string{"as-agent": {"false"}},
+			wantBody: `{"as_agent":false,"description":"d","email":"customer@example.com","subject":"s"}`,
+		},
+		{
+			name:     "empty mailbox is passed through for API validation",
+			flags:    map[string][]string{"mailbox": {""}},
+			wantBody: `{"description":"d","email":"customer@example.com","mailbox":"","subject":"s"}`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := startTestAPI(t, `{"id":"1"}`)
+			setFlags(t, ticketsCreateCmd, map[string][]string{
+				"email": {"customer@example.com"}, "subject": {"s"}, "description": {"d"},
+			})
+			setFlags(t, ticketsCreateCmd, tc.flags)
+			if err := ticketsCreateCmd.RunE(ticketsCreateCmd, nil); err != nil {
+				t.Fatalf("tickets create returned %v", err)
+			}
+
+			if req.method != http.MethodPost || req.path != "/tickets" {
+				t.Errorf("request = %s %s, want POST /tickets", req.method, req.path)
+			}
+			gotBody, err := json.Marshal(req.body, json.Deterministic(true))
+			if err != nil {
+				t.Fatalf("could not encode captured body: %v", err)
+			}
+			if string(gotBody) != tc.wantBody {
+				t.Errorf("body = %s, want %s", gotBody, tc.wantBody)
+			}
+		})
 	}
 }
 
