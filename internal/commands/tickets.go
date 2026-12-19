@@ -224,6 +224,18 @@ var ticketsCreateCmd = &cobra.Command{
 		if v, _ := cmd.Flags().GetString("name"); v != "" {
 			body["name"] = v
 		}
+		if cmd.Flags().Changed("mailbox") {
+			v, _ := cmd.Flags().GetString("mailbox")
+			body["mailbox"] = v
+		}
+		if cmd.Flags().Changed("as-agent") {
+			v, _ := cmd.Flags().GetBool("as-agent")
+			body["as_agent"] = v
+		}
+		if cmd.Flags().Changed("author-email") {
+			v, _ := cmd.Flags().GetString("author-email")
+			body["author_email"] = v
+		}
 		if v, _ := cmd.Flags().GetString("status"); v != "" {
 			body["status"] = v
 		}
@@ -366,6 +378,9 @@ func init() {
 	ticketsCreateCmd.Flags().String("subject", "", "Ticket subject")
 	ticketsCreateCmd.Flags().String("description", "", "Ticket description")
 	ticketsCreateCmd.Flags().String("name", "", "Customer name")
+	ticketsCreateCmd.Flags().String("mailbox", "", "Mailbox email address to send from (uses the workspace default if omitted)")
+	ticketsCreateCmd.Flags().Bool("as-agent", false, "Create as an agent and opt in to emailing the customer")
+	ticketsCreateCmd.Flags().String("author-email", "", "Authoring agent's email, required with --as-agent when using a workspace API key (not the assignee)")
 	ticketsCreateCmd.Flags().String("status", "", "Ticket status")
 	ticketsCreateCmd.Flags().String("priority", "", "Ticket priority (low, medium, high, urgent)")
 	ticketsCreateCmd.Flags().String("category", "", "Ticket category")
