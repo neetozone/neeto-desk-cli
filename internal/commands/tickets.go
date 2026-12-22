@@ -285,6 +285,16 @@ var ticketsUpdateCmd = &cobra.Command{
 	Short: "Update a ticket by number or id",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
+		flags := cmd.Flags()
+		unassign, _ := flags.GetBool("unassign")
+		if unassign && (flags.Changed("agent-id") || flags.Changed("assignee-email")) {
+			return fmt.Errorf("--unassign cannot be combined with --agent-id or --assignee-email")
+		}
+		removeGroup, _ := flags.GetBool("remove-group")
+		if removeGroup && (flags.Changed("group-id") || flags.Changed("group")) {
+			return fmt.Errorf("--remove-group cannot be combined with --group-id or --group")
+		}
+
 		replacing := len(flagValues(cmd, "tag")) > 0
 		adjusting := len(flagValues(cmd, "add-tag")) > 0 || len(flagValues(cmd, "remove-tag")) > 0
 		if replacing && adjusting {
@@ -326,6 +336,12 @@ var ticketsUpdateCmd = &cobra.Command{
 			body["assignee_email"] = v
 		}
 		setStringFlags(cmd, body, ticketExtraFlags)
+		if unassign {
+			body["agent_id"] = nil
+		}
+		if removeGroup {
+			body["group_id"] = nil
+		}
 		if tags, _ := cmd.Flags().GetStringArray("tag"); len(tags) > 0 {
 			body["tags"] = tags
 		}
@@ -402,6 +418,8 @@ func init() {
 	ticketsUpdateCmd.Flags().String("agent-id", "", "Agent ID to assign")
 	ticketsUpdateCmd.Flags().String("group-id", "", "Group ID to assign")
 	ticketsUpdateCmd.Flags().String("assignee-email", "", "Agent email to assign")
+	ticketsUpdateCmd.Flags().Bool("unassign", false, "Clear the assignee (cannot be used with --agent-id or --assignee-email)")
+	ticketsUpdateCmd.Flags().Bool("remove-group", false, "Clear the group (cannot be used with --group-id or --group)")
 	addTicketExtraFlags(ticketsUpdateCmd)
 	ticketsUpdateCmd.Flags().StringArray("tag", []string{}, "Replace every tag with these (repeat flag for multiple)")
 	ticketsUpdateCmd.Flags().StringArray("add-tag", []string{}, "Tag to add, keeping existing tags (repeat flag for multiple)")
