@@ -96,7 +96,10 @@ var ticketCommentsCreateCmd = &cobra.Command{
 			body["send_email"] = v
 		}
 
-		if cc, _ := cmd.Flags().GetStringArray("cc"); len(cc) > 0 {
+		// Leaving cc out copies the ticket's Cc list onto a sent reply; an empty list copies nobody.
+		if noCC, _ := cmd.Flags().GetBool("no-cc"); noCC {
+			body["cc"] = []string{}
+		} else if cc, _ := cmd.Flags().GetStringArray("cc"); len(cc) > 0 {
 			body["cc"] = cc
 		}
 
@@ -125,8 +128,10 @@ func init() {
 	ticketCommentsCreateCmd.Flags().String("content", "", "Comment content (HTML)")
 	ticketCommentsCreateCmd.Flags().String("comment-type", "reply", "Comment type: reply or note")
 	ticketCommentsCreateCmd.Flags().String("author-email", "", "Author email (used with an API key; a signed-in session always writes as you)")
-	ticketCommentsCreateCmd.Flags().Bool("send-email", false, "Email the reply to the ticket's followers, the same as a reply sent from NeetoDesk. Has no effect on a note")
-	ticketCommentsCreateCmd.Flags().StringArray("cc", nil, "Email address to copy on the reply (repeat the flag for more than one). Requires --send-email on a reply; replaces the ticket's Cc list")
+	ticketCommentsCreateCmd.Flags().Bool("send-email", false, "Send the reply as in NeetoDesk, with normal notifications and automation. Has no effect on a note")
+	ticketCommentsCreateCmd.Flags().StringArray("cc", nil, "Copy these addresses and replace the ticket's Cc list (repeat for each address). Requires --send-email on a reply. A sent agent reply with neither Cc flag copies the ticket's existing list")
+	ticketCommentsCreateCmd.Flags().Bool("no-cc", false, "Copy nobody and clear the ticket's saved Cc list for future replies. Requires --send-email on a reply; cannot be combined with --cc")
+	ticketCommentsCreateCmd.MarkFlagsMutuallyExclusive("cc", "no-cc")
 	addAttachFlag(ticketCommentsCreateCmd)
 	_ = ticketCommentsCreateCmd.MarkFlagRequired("content")
 

@@ -132,14 +132,19 @@ A restricted agent's `tickets list` only returns the tickets that agent may see.
 
 **Use `--add-tag` to keep existing tags.** `tickets update --tag` replaces every
 tag on the ticket, while `--add-tag` and `--remove-tag` change only the tags
-named. `--tag` cannot be combined with `--add-tag` or `--remove-tag`.
+named. `--tag` cannot be combined with `--add-tag` or `--remove-tag`. Tag changes
+run the normal ticket-update notifications and integrations after saving. An
+update that only adds or removes tags but leaves the tag list unchanged does
+not send ticket-update notifications.
 
 `tickets update` honours `--assignee-email` and `--group`; older API versions
 dropped them silently. `--field Name=Value` sets a custom ticket field; the
 value splits on the first `=`, and a `multi_option` field takes a
 comma-separated value such as `--field Browser=Chrome,Firefox`. Valid statuses
 are `new`, `open`, `waiting_on_customer`, `on_hold`, `closed`, `spam` and
-`trash`; there is no `resolved` status, use `closed`.
+`trash`; there is no `resolved` status, use `closed`. Changing the status to
+`closed` can email the customer a satisfaction survey if one is configured.
+Updating an already closed ticket does not trigger another close event.
 
 Assign an agent by `--agent-id` (the team member's id) or `--assignee-email`,
 and a group by `--group-id` or `--group` (name).
@@ -186,16 +191,31 @@ dates in `YYYY-MM-DD`.
 
 ### Ticket comments
 
-Comments are the replies and internal notes on a ticket. A `reply` is
-visible to the customer; a `note` is internal to the workspace only.
+Comments are replies and internal notes. A `reply` is visible to the customer;
+a `note` is not, but it can still reach the workspace's integrations.
 
 | Command | Positional | Flags |
 |---|---|---|
 | `tickets comments list` | `<ticket-number>` | `--page`, `--page-size` |
 | `tickets comments show` | `<ticket-number> <comment-id>` | — |
-| `tickets comments create` | `<ticket-number>` | `--content*` (HTML), `--comment-type` (`reply` or `note`, default `reply`), `--author-email` (used with an API key; a signed-in session always writes as you), `--send-email` (email the reply to the ticket's followers; no effect on a note), `--cc` (address to copy on the reply, repeat for more than one; needs `--send-email` on a reply and replaces the ticket's Cc list), `--attach` (path to a file, repeat for more than one) |
+| `tickets comments create` | `<ticket-number>` | `--content*` (HTML), `--comment-type` (`reply` or `note`, default `reply`), `--author-email` (used with an API key; a signed-in session always writes as you), `--send-email` (send the reply), `--cc` (repeat for each address) or `--no-cc`, `--attach` (path to a file, repeat for more than one) |
 
-A reply created here is not emailed unless you pass `--send-email`.
+- **Send an agent reply with `--send-email`.** It runs the same automation
+  rules and webhooks as a web reply, appears live, and reaches the ticket's
+  Slack thread and Zapier when configured. NeetoDesk appends the agent's
+  signature if enabled and not already at the end. Replies on tickets from
+  WhatsApp or Twitter go to the original channel when its integration is
+  connected; tickets only labeled as WhatsApp or Twitter still use email.
+- **Choose who to copy on a sent agent reply.** Omit both Cc flags to use the
+  ticket's existing Cc list without changing it. Repeat `--cc` to replace the
+  saved list with the deliverable addresses you specify. Use `--no-cc` to copy
+  nobody and clear the saved list for future replies. Both options require
+  `--send-email` on a reply, and you cannot combine them.
+- **Save without sending.** A reply without `--send-email` appears live and
+  can reach Slack and Zapier, but doesn't email ticket followers or trigger
+  reply automation or webhooks. Internal notes follow the same rules except
+  that mentioned workspace members can receive email. `--send-email` has no
+  effect on a note.
 
 ### Attachments
 
@@ -228,7 +248,8 @@ is the opposite of `tickets update --attach`, which adds to what is there.
 A draft is an unsent reply or note. A ticket holds at most one draft per
 comment type — creating a new one for the same type replaces the previous
 draft. There is no command to read a draft back; it surfaces to the agent
-in the NeetoDesk UI.
+in the NeetoDesk UI. If a reply draft already ends with the agent's saved
+signature, NeetoDesk does not append it again.
 
 | Command | Positional | Flags |
 |---|---|---|
@@ -239,7 +260,8 @@ in the NeetoDesk UI.
 Customers are the people who raise tickets. `list`, `show`, and `create` are
 supported; there is no `update` or `delete` yet. `customers list --email`
 filters to one exact address, which is the quickest way to turn an email into
-a customer id.
+a customer id. `customers create` normalizes language names or codes (for
+example, `French` or `fr`) and recognized time zones such as `America/New_York`.
 
 | Command | Positional | Flags |
 |---|---|---|
@@ -251,6 +273,8 @@ a customer id.
 
 Custom ticket fields are extra data a workspace collects on each ticket.
 Set their values on a ticket with `tickets create --field` or `tickets update --field`.
+When signed in as an agent, `fields list` and `fields show` only expose fields
+that the agent's role can see.
 
 | Command | Positional | Flags |
 |---|---|---|
@@ -265,7 +289,10 @@ current value alone.
 
 ### Team members
 
-Team members are the workspace's agents and admins.
+Team members are the workspace's agents and admins. A signed-in member needs
+**Manage roles** to grant a role other than Agent when inviting or updating a
+member. **Manage members** alone is not enough; a denied role grant returns 403.
+The **Manage roles** check does not apply to workspace API keys.
 
 `team-members list` returns newest first by default, matching the neeto-desk
 web UI. Pass `--sort email` or `--sort last_name` to list them alphabetically,
@@ -350,6 +377,16 @@ neetodesk tickets comments create 137 \
   --content "<p>Thanks for reporting this — looking into it now.</p>" \
   --comment-type reply --send-email
 ```
+
+### Send a reply and clear the ticket's Cc list
+```bash
+neetodesk tickets comments create 137 \
+  --content "<p>Here is an update on your request.</p>" \
+  --send-email --no-cc
+```
+
+Use this only when you intend to clear the ticket's saved Cc list as well as
+send this reply without Cc recipients.
 
 ### Attach a screenshot to a ticket and to a reply
 ```bash
