@@ -122,7 +122,7 @@ description given at creation is stored as the ticket's first comment.
 | `tickets list` | — | `--status` (comma-separated, e.g. `new,open`; `open` covers both `new` and `open`), `--priority` (comma-separated, e.g. `urgent,high`), `--unassigned`, `--customer-id`, `--customer-email`, `--customer-domain`, `--assignee-id`, `--assignee-email`, `--tag` (repeat; matches any), `--query` (text in the subject), `--external-id`, `--field-name` + `--field-value` (custom ticket field), `--range-type`, `--start-date`, `--end-date`, `--sort` (`created_at` or `updated_at`, default `created_at`), `--order` (`asc` or `desc`, default `desc`), `--page`, `--page-size` |
 | `tickets show` | `<ticket-number>` | — |
 | `tickets create` | — | `--email*` (customer email), `--subject*`, `--description*`, `--name` (customer name), `--mailbox`, `--as-agent`, `--author-email`, `--status`, `--priority` (`low`/`medium`/`high`/`urgent`), `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group` (group name), `--tag` (repeat), `--sub-category-one`, `--sub-category-two`, `--resolution-due-date` (ISO 8601), `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) |
-| `tickets update` | `<ticket-number>` | `--subject`, `--description`, `--status`, `--priority`, `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group`, `--tag` (replaces every tag), `--add-tag`, `--remove-tag` (repeat), `--sub-category-one`, `--sub-category-two`, `--resolution-due-date`, `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) (all partial — only the flags set are sent) |
+| `tickets update` | `<ticket-number>` | `--subject`, `--description`, `--status`, `--priority`, `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group`, `--unassign`, `--remove-group`, `--tag` (replaces every tag), `--add-tag`, `--remove-tag` (repeat), `--sub-category-one`, `--sub-category-two`, `--resolution-due-date`, `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) (all partial — only the flags set are sent) |
 
 `tickets list` filters combine. `--unassigned` lists tickets with no agent and
 cannot be used with `--assignee-id` or `--assignee-email`. `--customer-domain
@@ -141,8 +141,15 @@ comma-separated value such as `--field Browser=Chrome,Firefox`. Valid statuses
 are `new`, `open`, `waiting_on_customer`, `on_hold`, `closed`, `spam` and
 `trash`; there is no `resolved` status, use `closed`.
 
-An agent can be assigned either by `--agent-id` (the team member's id) or
-by `--assignee-email`; same for a group via `--group-id`.
+Assign an agent by `--agent-id` (the team member's id) or `--assignee-email`,
+and a group by `--group-id` or `--group` (name).
+
+To clear an assignment, use `tickets update --unassign` for the assignee or
+`tickets update --remove-group` for the group. These send `"agent_id": null`
+and `"group_id": null`, respectively. Use both flags together to clear both.
+Without a clear or assignment flag for a field, the command omits that field
+from the update. Do not combine `--unassign` with `--agent-id` or
+`--assignee-email`, or `--remove-group` with `--group-id` or `--group`.
 
 For `tickets create`, use `--as-agent` to opt in to emailing the customer as
 an agent. Pass `--mailbox` with the sender mailbox's email address, or omit
@@ -412,6 +419,11 @@ neetodesk tickets list --field-name Browser --field-value Chrome --toon
 ```bash
 neetodesk tickets update 137 \
   --assignee-email agent@acme.com --priority urgent --status open
+```
+
+### Clear a ticket's assignee and group
+```bash
+neetodesk tickets update 137 --unassign --remove-group
 ```
 
 ### Invite a new agent

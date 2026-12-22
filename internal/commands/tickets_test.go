@@ -358,6 +358,76 @@ func TestTicketsUpdateSendsTagAdjustments(t *testing.T) {
 	}
 }
 
+func TestTicketsUpdateSendsExplicitAssignmentClears(t *testing.T) {
+	cases := []struct {
+		name     string
+		flags    map[string][]string
+		wantBody string
+	}{
+		{"assignee only", map[string][]string{"unassign": {"true"}}, `{"agent_id":null}`},
+		{"group only", map[string][]string{"remove-group": {"true"}}, `{"group_id":null}`},
+		{"both", map[string][]string{"unassign": {"true"}, "remove-group": {"true"}}, `{"agent_id":null,"group_id":null}`},
+		{"neither", map[string][]string{"subject": {"New subject"}}, `{"subject":"New subject"}`},
+		{
+			"disabled clears preserve assignments",
+			map[string][]string{"unassign": {"false"}, "remove-group": {"false"}, "agent-id": {"a1"}, "group-id": {"g1"}},
+			`{"agent_id":"a1","group_id":"g1"}`,
+		},
+		{
+			"unassign while assigning a group",
+			map[string][]string{"unassign": {"true"}, "group": {"Billing"}},
+			`{"agent_id":null,"group":"Billing"}`,
+		},
+		{
+			"remove group while assigning an agent",
+			map[string][]string{"remove-group": {"true"}, "assignee-email": {"riley@example.com"}},
+			`{"assignee_email":"riley@example.com","group_id":null}`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := startTestAPI(t, `{"id":"1"}`)
+			setFlags(t, ticketsUpdateCmd, tc.flags)
+			if err := ticketsUpdateCmd.RunE(ticketsUpdateCmd, []string{"1042"}); err != nil {
+				t.Fatalf("tickets update returned %v", err)
+			}
+
+			if req.method != http.MethodPatch || req.path != "/tickets/1042" {
+				t.Errorf("request = %s %s, want PATCH /tickets/1042", req.method, req.path)
+			}
+			gotBody, err := json.Marshal(req.body, json.Deterministic(true))
+			if err != nil {
+				t.Fatalf("could not encode captured body: %v", err)
+			}
+			if string(gotBody) != tc.wantBody {
+				t.Errorf("body = %s, want %s", gotBody, tc.wantBody)
+			}
+		})
+	}
+}
+
+func TestTicketsUpdateRejectsConflictingAssignmentFlagsBeforeRequest(t *testing.T) {
+	for _, tc := range []struct{ clear, assign string }{
+		{"unassign", "agent-id"},
+		{"unassign", "assignee-email"},
+		{"remove-group", "group-id"},
+		{"remove-group", "group"},
+	} {
+		t.Run(tc.clear+" with "+tc.assign, func(t *testing.T) {
+			req := startTestAPI(t, `{"id":"1"}`)
+			setFlags(t, ticketsUpdateCmd, map[string][]string{tc.clear: {"true"}, tc.assign: {"value"}})
+			err := ticketsUpdateCmd.RunE(ticketsUpdateCmd, []string{"1042"})
+			if err == nil || !strings.Contains(err.Error(), "--"+tc.clear) || !strings.Contains(err.Error(), "--"+tc.assign) {
+				t.Errorf("error = %v, want a conflict between --%s and --%s", err, tc.clear, tc.assign)
+			}
+			if req.method != "" {
+				t.Errorf("unexpected request: %s %s", req.method, req.path)
+			}
+		})
+	}
+}
+
 func TestTicketsUpdateReplacesTagsWithTagFlag(t *testing.T) {
 	req := startTestAPI(t, `{"id":"1"}`)
 	setFlags(t, ticketsUpdateCmd, map[string][]string{"tag": {"a", "b"}})
