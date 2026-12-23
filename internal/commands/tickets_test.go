@@ -506,3 +506,23 @@ func TestTicketsListSendsFiltersAsAPIParameters(t *testing.T) {
 		t.Errorf("query = %q, want %q", req.query, want)
 	}
 }
+
+func TestCommandsRejectDatesBesideANamedRange(t *testing.T) {
+	for _, cmd := range []*cobra.Command{
+		ticketsListCmd, reportsAgentsCmd, reportsGroupsCmd, reportsSurveysCmd, reportsTicketsCmd, reportsTicketTimeSeriesCmd,
+	} {
+		t.Run(cmd.CommandPath(), func(t *testing.T) {
+			req := startTestAPI(t, `{}`)
+			setFlags(t, cmd, map[string][]string{"range-type": {"last_month"}, "start-date": {"2026-01-01"}})
+
+			err := cmd.RunE(cmd, nil)
+
+			if err == nil || !strings.Contains(err.Error(), "cannot be combined with --range-type last_month") {
+				t.Errorf("error = %v, want the date range conflict", err)
+			}
+			if req.method != "" {
+				t.Errorf("sent %s %s, want no request", req.method, req.path)
+			}
+		})
+	}
+}
