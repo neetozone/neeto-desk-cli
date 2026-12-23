@@ -110,3 +110,29 @@ func TestTeamMembersListRejectsBadSortBeforeContactingTheAPI(t *testing.T) {
 		})
 	}
 }
+
+func TestTeamMembersCreateSendsTheRoleOnlyWhenGiven(t *testing.T) {
+	for name, tc := range map[string]struct {
+		flags map[string][]string
+		want  interface{}
+	}{
+		"without role": {map[string][]string{"email": {"oliver.smith@example.com"}}, nil},
+		"with role":    {map[string][]string{"email": {"oliver.smith@example.com"}, "role": {"admin"}}, "admin"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := startTestAPI(t, `{"message":"Users added successfully"}`)
+			setFlags(t, teamMembersCreateCmd, tc.flags)
+
+			if err := teamMembersCreateCmd.ValidateRequiredFlags(); err != nil {
+				t.Fatalf("required flags: %v", err)
+			}
+			if err := teamMembersCreateCmd.RunE(teamMembersCreateCmd, nil); err != nil {
+				t.Fatalf("team-members create returned %v", err)
+			}
+
+			if got := req.body["organization_role"]; got != tc.want {
+				t.Errorf("organization_role = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
