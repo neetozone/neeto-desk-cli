@@ -89,6 +89,13 @@ func setFieldValues(body, values map[string]interface{}) {
 	}
 }
 
+func setExistingTagsOnly(cmd *cobra.Command, body map[string]interface{}) {
+	if cmd.Flags().Changed("existing-tags-only") {
+		value, _ := cmd.Flags().GetBool("existing-tags-only")
+		body["existing_tags_only"] = value
+	}
+}
+
 var ticketsListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List tickets",
@@ -258,6 +265,7 @@ var ticketsCreateCmd = &cobra.Command{
 		if tags, _ := cmd.Flags().GetStringArray("tag"); len(tags) > 0 {
 			body["tags"] = tags
 		}
+		setExistingTagsOnly(cmd, body)
 		setFieldValues(body, ticketFields)
 
 		attachments, err := attachmentSignedIDs(cmd, c)
@@ -351,6 +359,7 @@ var ticketsUpdateCmd = &cobra.Command{
 		if tags, _ := cmd.Flags().GetStringArray("remove-tag"); len(tags) > 0 {
 			body["remove_tags"] = tags
 		}
+		setExistingTagsOnly(cmd, body)
 		setFieldValues(body, ticketFields)
 
 		attachments, err := attachmentSignedIDs(cmd, c)
@@ -435,6 +444,7 @@ func init() {
 }
 
 func addTicketExtraFlags(cmd *cobra.Command) {
+	cmd.Flags().Bool("existing-tags-only", false, "Only use existing tags; do not create new ones")
 	cmd.Flags().String("group", "", "Group name to assign")
 	cmd.Flags().String("sub-category-one", "", "Ticket sub category one")
 	cmd.Flags().String("sub-category-two", "", "Ticket sub category two")

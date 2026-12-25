@@ -163,7 +163,11 @@ func startTestAPI(t *testing.T, response string) *capturedRequest {
 	captured := &capturedRequest{}
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		captured.method = r.Method
-		captured.path = strings.TrimPrefix(r.URL.Path, "/api/external/v2")
+		var hasPrefix bool
+		captured.path, hasPrefix = strings.CutPrefix(r.URL.Path, "/api/external/v2")
+		if !hasPrefix {
+			t.Errorf("request path %q is missing the /api/external/v2 prefix", r.URL.Path)
+		}
 		captured.query = r.URL.RawQuery
 		captured.body = nil
 		_ = json.UnmarshalRead(r.Body, &captured.body)
@@ -331,6 +335,58 @@ func TestTicketsCreateSendsOnlyExplicitEmailOptions(t *testing.T) {
 			}
 			if string(gotBody) != tc.wantBody {
 				t.Errorf("body = %s, want %s", gotBody, tc.wantBody)
+			}
+		})
+	}
+}
+
+func TestTicketWritesSendExistingTagsOnlyWhenExplicit(t *testing.T) {
+	for _, operation := range []struct {
+		cmd    *cobra.Command
+		args   []string
+		method string
+		path   string
+		flags  map[string][]string
+	}{
+		{
+			cmd: ticketsCreateCmd, method: http.MethodPost, path: "/tickets",
+			flags: map[string][]string{
+				"email": {"customer@example.com"}, "subject": {"s"}, "description": {"d"}, "tag": {"billing"},
+			},
+		},
+		{
+			cmd: ticketsUpdateCmd, args: []string{"1042"}, method: http.MethodPatch, path: "/tickets/1042",
+			flags: map[string][]string{"add-tag": {"billing"}},
+		},
+	} {
+		t.Run(operation.cmd.Name(), func(t *testing.T) {
+			for _, tc := range []struct {
+				name  string
+				value string
+				want  any
+			}{
+				{name: "true", value: "true", want: true},
+				{name: "false", value: "false", want: false},
+				{name: "omitted"},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					req := startTestAPI(t, `{"id":"1"}`)
+					setFlags(t, operation.cmd, operation.flags)
+					if tc.value != "" {
+						setFlags(t, operation.cmd, map[string][]string{"existing-tags-only": {tc.value}})
+					}
+
+					if err := operation.cmd.RunE(operation.cmd, operation.args); err != nil {
+						t.Fatalf("tickets %s returned %v", operation.cmd.Name(), err)
+					}
+					if req.method != operation.method || req.path != operation.path {
+						t.Errorf("request = %s %s, want %s %s", req.method, req.path, operation.method, operation.path)
+					}
+					value, present := req.body["existing_tags_only"]
+					if present != (tc.value != "") || value != tc.want {
+						t.Errorf("existing_tags_only = %#v (present: %v), want %#v (present: %v)", value, present, tc.want, tc.value != "")
+					}
+				})
 			}
 		})
 	}
