@@ -120,6 +120,10 @@ var ticketsListCmd = &cobra.Command{
 		if unassigned && (assigneeID != "" || assigneeEmail != "") {
 			return fmt.Errorf("--unassigned cannot be combined with --assignee-id or --assignee-email")
 		}
+		dateRange, err := dateRangeParams(cmd)
+		if err != nil {
+			return err
+		}
 
 		c, err := getClient(cmd)
 		if err != nil {
@@ -160,7 +164,7 @@ var ticketsListCmd = &cobra.Command{
 			params.Set("field_name", fieldName)
 			params.Set("field_value", fieldValue)
 		}
-		params = mergeParams(params, dateRangeParams(cmd))
+		params = mergeParams(params, dateRange)
 		if sort != "" {
 			params.Set("sort", sort)
 		}
@@ -454,20 +458,27 @@ func addTicketExtraFlags(cmd *cobra.Command) {
 
 func addDateRangeFlags(cmd *cobra.Command) {
 	cmd.Flags().String("range-type", "", "Date range: last_7_days, last_30_days, last_24_hours, this_week, last_week, this_month, last_month, this_quarter, last_quarter, this_year, last_year, all_time, or custom")
-	cmd.Flags().String("start-date", "", "Start date for custom range (YYYY-MM-DD)")
-	cmd.Flags().String("end-date", "", "End date for custom range (YYYY-MM-DD)")
+	cmd.Flags().String("start-date", "", "Start date for the custom range (YYYY-MM-DD). Not allowed with a named --range-type")
+	cmd.Flags().String("end-date", "", "End date for the custom range (YYYY-MM-DD). Not allowed with a named --range-type")
 }
 
-func dateRangeParams(cmd *cobra.Command) url.Values {
+func dateRangeParams(cmd *cobra.Command) (url.Values, error) {
+	rangeType, _ := cmd.Flags().GetString("range-type")
+	startDate, _ := cmd.Flags().GetString("start-date")
+	endDate, _ := cmd.Flags().GetString("end-date")
+	if rangeType != "" && rangeType != "custom" && (startDate != "" || endDate != "") {
+		return nil, fmt.Errorf("--start-date and --end-date cannot be combined with --range-type %s: use --range-type custom, or leave the dates out", rangeType)
+	}
+
 	params := url.Values{}
-	if v, _ := cmd.Flags().GetString("range-type"); v != "" {
-		params.Set("range_type", v)
+	if rangeType != "" {
+		params.Set("range_type", rangeType)
 	}
-	if v, _ := cmd.Flags().GetString("start-date"); v != "" {
-		params.Set("start_date", v)
+	if startDate != "" {
+		params.Set("start_date", startDate)
 	}
-	if v, _ := cmd.Flags().GetString("end-date"); v != "" {
-		params.Set("end_date", v)
+	if endDate != "" {
+		params.Set("end_date", endDate)
 	}
-	return params
+	return params, nil
 }

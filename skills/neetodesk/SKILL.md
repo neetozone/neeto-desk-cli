@@ -139,7 +139,10 @@ without creating new ones. Omit it to use the API's default behavior.
 `tickets update` honours `--assignee-email` and `--group`; older API versions
 dropped them silently. `--field Name=Value` sets a custom ticket field; the
 value splits on the first `=`, and a `multi_option` field takes a
-comma-separated value such as `--field Browser=Chrome,Firefox`. Valid statuses
+comma-separated value such as `--field Browser=Chrome,Firefox`. An `integer`
+or `decimal` field takes a number and a `checkbox` field takes `true` or
+`false`. A value that does not fit its field refuses the whole command, and
+nothing is saved. Valid statuses
 are `new`, `open`, `waiting_on_customer`, `on_hold`, `closed`, `spam` and
 `trash`; there is no `resolved` status, use `closed`.
 
@@ -184,7 +187,7 @@ comma-separated value, as in `--field-value Chrome,Firefox`.
 created, and behave as they do on the `reports` commands: a named range (`last_7_days`,
 `last_30_days`, `last_24_hours`, `this_week`, `last_week`, `this_month`, `last_month`,
 `this_quarter`, `last_quarter`, `this_year`, `last_year` or `all_time`) on its own, or `custom` with both
-dates in `YYYY-MM-DD`.
+dates in `YYYY-MM-DD`. The command fails when a named range comes with a date.
 
 ### Ticket comments
 
@@ -289,9 +292,16 @@ or `--order asc` for oldest first.
 |---|---|---|
 | `team-members list` | — | `--email` (filter), `--sort` (`created_at`, `updated_at`, `email`, `first_name` or `last_name`, default `created_at`), `--order` (`asc` or `desc`, default `desc`), `--page`, `--page-size` |
 | `team-members show` | `<id>` | — |
-| `team-members create` | — | `--email*` (repeat the flag for multiple invitees), `--role*` (e.g. `agent`, `admin`), `--send-invitation-email` (bool, default `true`) |
+| `team-members create` | — | `--email*` (repeat the flag for multiple invitees), `--role` (e.g. `agent`, `admin`), `--send-invitation-email` (bool, default `true`) |
 | `team-members update` | `<id>` | `--email`, `--first-name`, `--last-name`, `--role`, `--time-zone` (all partial) |
 | `team-members delete` | `<id>` | — |
+
+`team-members create` without `--role` gives new and returning members the
+workspace's default role, and an active member keeps the role they have. With
+`--role` an active member's role changes too. The answer lists `members`, with
+each address's `outcome` (`invited`, `added_without_email`, `reactivated`,
+`already_member`, `role_not_changed` or `not_added`) and `role`. One address
+that is not valid refuses the whole call and adds nobody.
 
 ### Forms
 
@@ -309,7 +319,8 @@ range. `--range-type` accepts `last_7_days`, `last_30_days`, `last_24_hours`,
 `this_week`, `last_week`, `this_month`, `last_month`, `this_quarter`,
 `last_quarter`, `this_year`, `last_year`, `all_time` or `custom`;
 pass `custom` together with `--start-date` and `--end-date` (`YYYY-MM-DD`)
-for an exact window. Omitting all three flags uses NeetoDesk's own default
+for an exact window. A named range cannot be combined with either date: the
+command fails. Omitting all three flags uses NeetoDesk's own default
 range. Each metric row carries `present`, `previous` and `change_percentage`.
 A restricted agent's reports cover only the tickets that agent may see.
 
@@ -443,7 +454,7 @@ neetodesk tickets update 137 --unassign --remove-group
 ### Invite a new agent
 ```bash
 neetodesk team-members create \
-  --email new.agent@acme.com --role agent
+  --email new.agent@acme.com
 ```
 
 ### Pull last month's agent performance report
