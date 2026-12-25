@@ -121,8 +121,8 @@ description given at creation is stored as the ticket's first comment.
 |---|---|---|
 | `tickets list` | — | `--status` (comma-separated, e.g. `new,open`; `open` covers both `new` and `open`), `--priority` (comma-separated, e.g. `urgent,high`), `--unassigned`, `--customer-id`, `--customer-email`, `--customer-domain`, `--assignee-id`, `--assignee-email`, `--tag` (repeat; matches any), `--query` (text in the subject), `--external-id`, `--field-name` + `--field-value` (custom ticket field), `--range-type`, `--start-date`, `--end-date`, `--sort` (`created_at` or `updated_at`, default `created_at`), `--order` (`asc` or `desc`, default `desc`), `--page`, `--page-size` |
 | `tickets show` | `<ticket-number>` | — |
-| `tickets create` | — | `--email*` (customer email), `--subject*`, `--description*`, `--name` (customer name), `--mailbox`, `--as-agent`, `--author-email`, `--status`, `--priority` (`low`/`medium`/`high`/`urgent`), `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group` (group name), `--tag` (repeat), `--sub-category-one`, `--sub-category-two`, `--resolution-due-date` (ISO 8601), `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) |
-| `tickets update` | `<ticket-number>` | `--subject`, `--description`, `--status`, `--priority`, `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group`, `--unassign`, `--remove-group`, `--tag` (replaces every tag), `--add-tag`, `--remove-tag` (repeat), `--sub-category-one`, `--sub-category-two`, `--resolution-due-date`, `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) (all partial — only the flags set are sent) |
+| `tickets create` | — | `--email*` (customer email), `--subject*`, `--description*`, `--name` (customer name), `--mailbox`, `--as-agent`, `--author-email`, `--status`, `--priority` (`low`/`medium`/`high`/`urgent`), `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group` (group name), `--tag` (repeat), `--existing-tags-only`, `--sub-category-one`, `--sub-category-two`, `--resolution-due-date` (ISO 8601), `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) |
+| `tickets update` | `<ticket-number>` | `--subject`, `--description`, `--status`, `--priority`, `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group`, `--unassign`, `--remove-group`, `--tag` (replaces every tag), `--add-tag`, `--remove-tag` (repeat), `--existing-tags-only`, `--sub-category-one`, `--sub-category-two`, `--resolution-due-date`, `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) (all partial — only the flags set are sent) |
 
 `tickets list` filters combine. `--unassigned` lists tickets with no agent and
 cannot be used with `--assignee-id` or `--assignee-email`. `--customer-domain
@@ -133,6 +133,8 @@ A restricted agent's `tickets list` only returns the tickets that agent may see.
 **Use `--add-tag` to keep existing tags.** `tickets update --tag` replaces every
 tag on the ticket, while `--add-tag` and `--remove-tag` change only the tags
 named. `--tag` cannot be combined with `--add-tag` or `--remove-tag`.
+Pass `--existing-tags-only` on create or update to use tags that already exist
+without creating new ones. Omit it to use the API's default behavior.
 
 `tickets update` honours `--assignee-email` and `--group`; older API versions
 dropped them silently. `--field Name=Value` sets a custom ticket field; the
@@ -246,6 +248,18 @@ a customer id.
 | `customers list` | — | `--email` (filter by exact email), `--page`, `--page-size` |
 | `customers show` | `<id>` | — |
 | `customers create` | — | `--email*` (repeat for more than one; the first is primary), `--first-name`, `--last-name`, `--phone` (repeat), `--link` (repeat), `--language` (preferred language), `--time-zone` (e.g. `America/New_York`), `--description`, `--company-id` |
+
+### Tags and categories
+
+| Command | Positional | Flags |
+|---|---|---|
+| `tags list` | — | `--query` (search by name), `--page`, `--page-size` |
+| `categories list` | — | — |
+
+Use `tags list` to look up existing tag names before tagging a ticket.
+`categories list` returns the complete category tree as JSON, with both levels
+of subcategories nested under their parent. Use those names for `--category`,
+`--sub-category-one`, and `--sub-category-two`.
 
 ### Ticket fields
 
