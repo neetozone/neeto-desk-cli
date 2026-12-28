@@ -18,12 +18,17 @@ var reportsAgentsCmd = &cobra.Command{
 	Use:   "agents",
 	Short: "Agent performance report",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		params, err := reportParams(cmd)
+		if err != nil {
+			return err
+		}
+
 		c, err := getClient(cmd)
 		if err != nil {
 			return err
 		}
 
-		data, err := c.Get("/reports/agents", reportParams(cmd))
+		data, err := c.Get("/reports/agents", params)
 		if err != nil {
 			return err
 		}
@@ -37,12 +42,17 @@ var reportsGroupsCmd = &cobra.Command{
 	Use:   "groups",
 	Short: "Group performance report",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		params, err := reportParams(cmd)
+		if err != nil {
+			return err
+		}
+
 		c, err := getClient(cmd)
 		if err != nil {
 			return err
 		}
 
-		data, err := c.Get("/reports/groups", reportParams(cmd))
+		data, err := c.Get("/reports/groups", params)
 		if err != nil {
 			return err
 		}
@@ -56,12 +66,17 @@ var reportsSurveysCmd = &cobra.Command{
 	Use:   "surveys",
 	Short: "Customer satisfaction surveys report",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		params, err := dateRangeParams(cmd)
+		if err != nil {
+			return err
+		}
+
 		c, err := getClient(cmd)
 		if err != nil {
 			return err
 		}
 
-		data, err := c.Get("/reports/surveys", dateRangeParams(cmd))
+		data, err := c.Get("/reports/surveys", params)
 		if err != nil {
 			return err
 		}
@@ -75,12 +90,17 @@ var reportsTicketsCmd = &cobra.Command{
 	Use:   "tickets",
 	Short: "Ticket status change report",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		params, err := dateRangeParams(cmd)
+		if err != nil {
+			return err
+		}
+
 		c, err := getClient(cmd)
 		if err != nil {
 			return err
 		}
 
-		data, err := c.Get("/reports/tickets", dateRangeParams(cmd))
+		data, err := c.Get("/reports/tickets", params)
 		if err != nil {
 			return err
 		}
@@ -98,12 +118,17 @@ var reportsTicketTimeSeriesCmd = &cobra.Command{
 	Use:   "ticket-time-series",
 	Short: "Ticket creation and closure time series report",
 	RunE: func(cmd *cobra.Command, args []string) error {
+		params, err := dateRangeParams(cmd)
+		if err != nil {
+			return err
+		}
+
 		c, err := getClient(cmd)
 		if err != nil {
 			return err
 		}
 
-		data, err := c.Get("/reports/ticket-time-series", dateRangeParams(cmd))
+		data, err := c.Get("/reports/ticket-time-series", params)
 		if err != nil {
 			return err
 		}
@@ -184,8 +209,12 @@ func ticketTimeSeriesReport(data jsontext.Value) ([]string, [][]interface{}, boo
 	return headers, rows, true
 }
 
-func reportParams(cmd *cobra.Command) url.Values {
-	return mergeParams(dateRangeParams(cmd), paginationParams(cmd))
+func reportParams(cmd *cobra.Command) (url.Values, error) {
+	dateRange, err := dateRangeParams(cmd)
+	if err != nil {
+		return nil, err
+	}
+	return mergeParams(dateRange, paginationParams(cmd)), nil
 }
 
 func mergeParams(dst, src url.Values) url.Values {

@@ -115,8 +115,10 @@ var teamMembersCreateCmd = &cobra.Command{
 
 		body := map[string]interface{}{
 			"emails":                emails,
-			"organization_role":     role,
 			"send_invitation_email": sendInvite,
+		}
+		if role != "" {
+			body["organization_role"] = role
 		}
 
 		data, err := c.Post("/team-members", body)
@@ -192,10 +194,9 @@ func init() {
 	teamMembersListCmd.Flags().String("order", defaultTeamMemberOrder, "Sort direction: asc or desc")
 
 	teamMembersCreateCmd.Flags().StringArray("email", []string{}, "Email addresses to invite (repeat flag for multiple)")
-	teamMembersCreateCmd.Flags().String("role", "", "Organization role (e.g. agent, admin)")
+	teamMembersCreateCmd.Flags().String("role", "", "Organization role (e.g. agent, admin). Without it a new member gets the default role and an active member keeps theirs")
 	teamMembersCreateCmd.Flags().Bool("send-invitation-email", true, "Send invitation email to new members")
 	_ = teamMembersCreateCmd.MarkFlagRequired("email")
-	_ = teamMembersCreateCmd.MarkFlagRequired("role")
 
 	teamMembersUpdateCmd.Flags().String("email", "", "New email")
 	teamMembersUpdateCmd.Flags().String("first-name", "", "First name")
