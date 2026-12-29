@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -337,6 +338,38 @@ func TestTicketsCreateSendsOnlyExplicitEmailOptions(t *testing.T) {
 				t.Errorf("body = %s, want %s", gotBody, tc.wantBody)
 			}
 		})
+	}
+}
+
+func TestTicketsCreateSendsCC(t *testing.T) {
+	req := startTestAPI(t, `{"id":"1"}`)
+	setFlags(t, ticketsCreateCmd, map[string][]string{
+		"email": {"customer@example.com"}, "subject": {"s"}, "description": {"d"},
+		"cc": {"partner@example.com", "supplier@example.com"},
+	})
+
+	if err := ticketsCreateCmd.RunE(ticketsCreateCmd, nil); err != nil {
+		t.Fatalf("tickets create returned %v", err)
+	}
+
+	wantCC := []interface{}{"partner@example.com", "supplier@example.com"}
+	if !reflect.DeepEqual(req.body["cc"], wantCC) {
+		t.Errorf("body[cc] = %v, want %v", req.body["cc"], wantCC)
+	}
+}
+
+func TestTicketsCreateOmitsCCByDefault(t *testing.T) {
+	req := startTestAPI(t, `{"id":"1"}`)
+	setFlags(t, ticketsCreateCmd, map[string][]string{
+		"email": {"customer@example.com"}, "subject": {"s"}, "description": {"d"},
+	})
+
+	if err := ticketsCreateCmd.RunE(ticketsCreateCmd, nil); err != nil {
+		t.Fatalf("tickets create returned %v", err)
+	}
+
+	if _, ok := req.body["cc"]; ok {
+		t.Errorf("body = %v, want no cc", req.body)
 	}
 }
 

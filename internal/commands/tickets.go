@@ -247,6 +247,9 @@ var ticketsCreateCmd = &cobra.Command{
 			v, _ := cmd.Flags().GetString("author-email")
 			body["author_email"] = v
 		}
+		if cc, _ := cmd.Flags().GetStringArray("cc"); len(cc) > 0 {
+			body["cc"] = cc
+		}
 		if v, _ := cmd.Flags().GetString("status"); v != "" {
 			body["status"] = v
 		}
@@ -410,6 +413,7 @@ func init() {
 	ticketsCreateCmd.Flags().String("mailbox", "", "Mailbox email address to send from (uses the workspace default if omitted)")
 	ticketsCreateCmd.Flags().Bool("as-agent", false, "Create as an agent and opt in to emailing the customer")
 	ticketsCreateCmd.Flags().String("author-email", "", "Authoring agent's email, required with --as-agent when using a workspace API key (not the assignee)")
+	ticketsCreateCmd.Flags().StringArray("cc", nil, "Email address to CC on the ticket (repeat the flag for more than one). With --as-agent, they also get the opening email by default")
 	ticketsCreateCmd.Flags().String("status", "", "Ticket status")
 	ticketsCreateCmd.Flags().String("priority", "", "Ticket priority (low, medium, high, urgent)")
 	ticketsCreateCmd.Flags().String("category", "", "Ticket category")
