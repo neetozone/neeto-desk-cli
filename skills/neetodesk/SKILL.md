@@ -121,7 +121,7 @@ description given at creation is stored as the ticket's first comment.
 |---|---|---|
 | `tickets list` | — | `--status` (comma-separated, e.g. `new,open`; `open` covers both `new` and `open`), `--priority` (comma-separated, e.g. `urgent,high`), `--unassigned`, `--customer-id`, `--customer-email`, `--customer-domain`, `--assignee-id`, `--assignee-email`, `--tag` (repeat; matches any), `--query` (text in the subject), `--external-id`, `--field-name` + `--field-value` (custom ticket field), `--range-type`, `--start-date`, `--end-date`, `--sort` (`created_at` or `updated_at`, default `created_at`), `--order` (`asc` or `desc`, default `desc`), `--page`, `--page-size` |
 | `tickets show` | `<ticket-number>` | — |
-| `tickets create` | — | `--email*` (customer email), `--subject*`, `--description*`, `--name` (customer name), `--mailbox`, `--as-agent`, `--author-email`, `--status`, `--priority` (`low`/`medium`/`high`/`urgent`), `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group` (group name), `--tag` (repeat), `--existing-tags-only`, `--sub-category-one`, `--sub-category-two`, `--resolution-due-date` (ISO 8601), `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) |
+| `tickets create` | — | `--email*` (customer email), `--subject*`, `--description*`, `--name` (customer name), `--mailbox`, `--as-agent`, `--author-email`, `--cc` (address to CC on the ticket, repeat for more than one), `--status`, `--priority` (`low`/`medium`/`high`/`urgent`), `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group` (group name), `--tag` (repeat), `--existing-tags-only`, `--sub-category-one`, `--sub-category-two`, `--resolution-due-date` (ISO 8601), `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) |
 | `tickets update` | `<ticket-number>` | `--subject`, `--description`, `--status`, `--priority`, `--category`, `--agent-id`, `--group-id`, `--assignee-email`, `--group`, `--unassign`, `--remove-group`, `--tag` (replaces every tag), `--add-tag`, `--remove-tag` (repeat), `--existing-tags-only`, `--sub-category-one`, `--sub-category-two`, `--resolution-due-date`, `--field Name=Value` (repeat), `--attach` (path to a file, repeat for more than one) (all partial — only the flags set are sent) |
 
 `tickets list` filters combine. `--unassigned` lists tickets with no agent and
@@ -162,6 +162,9 @@ it to use the workspace's default mailbox. When using a workspace API key,
 `--as-agent` requires `--author-email` for the authoring agent; a signed-in
 agent is already identified. `--assignee-email` assigns the ticket and does
 not set the author.
+
+`--cc` adds addresses to the ticket's Cc list (repeat the flag for more than
+one). With `--as-agent`, they also get the opening email by default.
 
 `--attach` uploads each file and attaches it to the ticket's first comment.
 Every file is uploaded before the ticket is created, so a file that cannot be
